@@ -1339,6 +1339,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let overlay = overlay
                         .as_mut()
                         .expect("product overlay owner is present while the frame source runs");
+                    overlay.set_typing_pose(input_family.is_typing());
                     let result = overlay.tick();
                     if result.is_ok()
                         && let Ok(bounds) = overlay.window_bounds()

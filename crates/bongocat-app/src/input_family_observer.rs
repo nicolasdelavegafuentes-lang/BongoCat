@@ -29,6 +29,11 @@ pub(crate) struct InputFamilyObserver {
 }
 
 impl InputFamilyObserver {
+    /// Whether the user's latest input was typing, for the model's typing pose.
+    pub(crate) fn is_typing(&self) -> bool {
+        self.family == Some(true)
+    }
+
     pub(crate) fn observe(
         &mut self,
         activity: bongocat_runtime::InputActivity,

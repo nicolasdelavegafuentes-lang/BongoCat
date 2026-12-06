@@ -31,6 +31,9 @@ pub(crate) struct GpuModel {
     /// Optional `resources/rgb-mask.png` next to the background: its alpha marks
     /// the pixels of the background and key images whose colour cycles.
     pub(crate) rgb_mask: Option<TextureResource>,
+    /// Optional typing pose (`resources/typing.json`): meshes hidden while the
+    /// user types, plus an alternative background and an overlay on top.
+    pub(crate) typing: Option<TypingPose>,
     pub(crate) background_vertex_buffer: ID3D11Buffer,
     pub(crate) background_index_buffer: ID3D11Buffer,
     pub(crate) meshes: Vec<Mesh>,
@@ -189,6 +192,10 @@ impl GpuModel {
             }
             None => None,
         };
+        let typing = match resources.background.as_ref() {
+            Some(asset) => unsafe { load_typing_pose(device, context, &asset.path) }?,
+            None => None,
+        };
         let canvas_bounds = ModelBounds::from_canvas(snapshot.canvas);
         let mut key_overlay_buffers = BTreeMap::new();
         for asset in &resources.key_assets {
@@ -241,6 +248,7 @@ impl GpuModel {
                 indices: drawable.indices.clone(),
                 index_count: drawable.indices.len() as u32,
                 texture_id: drawable.texture_id,
+                uv_center: uv_center(&drawable.vertices),
                 opacity: drawable.opacity,
                 blend_mode: drawable.blend_mode,
                 multiply_color: drawable.multiply_color,
@@ -263,6 +271,7 @@ impl GpuModel {
             key_overlay_buffers,
             background,
             rgb_mask,
+            typing,
             background_vertex_buffer: unsafe {
                 create_buffer(
                     device,
@@ -676,4 +685,104 @@ pub(crate) unsafe fn verify_frame_smoke(
     };
     unsafe { context.Unmap(texture, 0) };
     result.map(|_| ())
+}
+
+/// Mean UV of a mesh, flipped to the top-left texture space artists draw in.
+fn uv_center(vertices: &[bongocat_render::Vertex]) -> [f32; 2] {
+    if vertices.is_empty() {
+        return [-1.0, -1.0];
+    }
+    let n = vertices.len() as f32;
+    let (u, v) = vertices.iter().fold((0.0, 0.0), |(u, v), vertex| {
+        (u + vertex.uv[0], v + vertex.uv[1])
+    });
+    [u / n, 1.0 - v / n]
+}
+
+/// One rectangle of a texture, in 0..1 top-left texture space.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct TypingHideRect {
+    pub(crate) texture: usize,
+    pub(crate) rect: [f32; 4],
+}
+
+pub(crate) struct TypingPose {
+    pub(crate) hide: Vec<TypingHideRect>,
+    pub(crate) background: Option<TextureResource>,
+    pub(crate) overlay: Option<TextureResource>,
+}
+
+impl TypingPose {
+    pub(crate) fn hides(&self, mesh: &Mesh) -> bool {
+        let [u, v] = mesh.uv_center;
+        self.hide.iter().any(|hide| {
+            hide.texture == mesh.texture_id.index()
+                && u >= hide.rect[0]
+                && u <= hide.rect[2]
+                && v >= hide.rect[1]
+                && v <= hide.rect[3]
+        })
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct TypingPoseFile {
+    #[serde(default)]
+    hide: Vec<TypingPoseHideEntry>,
+}
+
+#[derive(serde::Deserialize)]
+struct TypingPoseHideEntry {
+    texture: usize,
+    rect: [f32; 4],
+}
+
+/// Read `typing.json`, `typing-background.png` and `typing-overlay.png` next to
+/// the background. A model without `typing.json` has no typing pose; a broken
+/// file is ignored rather than failing the whole model.
+unsafe fn load_typing_pose(
+    device: &ID3D11Device,
+    context: &ID3D11DeviceContext,
+    background: &std::path::Path,
+) -> windows::core::Result<Option<TypingPose>> {
+    let Ok(text) = std::fs::read_to_string(background.with_file_name("typing.json")) else {
+        return Ok(None);
+    };
+    let Ok(file) = serde_json::from_str::<TypingPoseFile>(&text) else {
+        return Ok(None);
+    };
+    let mut images = [None, None];
+    for (slot, name) in images
+        .iter_mut()
+        .zip(["typing-background.png", "typing-overlay.png"])
+    {
+        let path = background.with_file_name(name);
+        if let Ok((width, height)) = image::image_dimensions(&path) {
+            *slot = Some(unsafe {
+                load_texture(
+                    device,
+                    context,
+                    &TextureAsset {
+                        id: TextureId::new(usize::MAX - 2),
+                        path,
+                        width,
+                        height,
+                    },
+                )
+            }?);
+        }
+    }
+    let [background, overlay] = images;
+    Ok(Some(TypingPose {
+        hide: file
+            .hide
+            .into_iter()
+            .map(|entry| TypingHideRect {
+                texture: entry.texture,
+                rect: entry.rect,
+            })
+            .collect(),
+        background,
+        overlay,
+    }))
 }

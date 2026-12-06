@@ -364,6 +364,11 @@ impl ProductOverlaySession {
         Ok(())
     }
 
+    /// Whether the user is typing; the renderer shows the model's typing pose.
+    pub(crate) fn set_typing_pose(&mut self, typing: bool) {
+        self.overlay.renderer.typing_pose = typing;
+    }
+
     pub(crate) fn tick(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
         let runtime_snapshot = self.runtime_client.snapshot();
         if runtime_snapshot.state == RuntimeState::Stopped {

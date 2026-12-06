@@ -166,6 +166,19 @@ impl ProductOverlaySession {
         }
     }
 
+    /// Tell the overlay whether the user is typing, so a model with a typing
+    /// pose can show it. Only the Windows renderer draws typing poses.
+    pub fn set_typing_pose(&mut self, typing: bool) {
+        #[cfg(target_os = "windows")]
+        {
+            self.inner.set_typing_pose(typing);
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let _ = typing;
+        }
+    }
+
     pub fn tick(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
         #[cfg(target_os = "macos")]
         {

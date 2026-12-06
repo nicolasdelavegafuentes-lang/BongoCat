@@ -18,6 +18,9 @@ pub(crate) struct Mesh {
     pub(crate) indices: Vec<u16>,
     pub(crate) index_count: u32,
     pub(crate) texture_id: TextureId,
+    /// Mean UV of the mesh in top-left texture space, used by the typing pose
+    /// to find the meshes it hides.
+    pub(crate) uv_center: [f32; 2],
     pub(crate) opacity: f32,
     pub(crate) blend_mode: BlendMode,
     pub(crate) multiply_color: [f32; 4],
@@ -103,6 +106,8 @@ pub(crate) struct Renderer {
     /// Clock for the RGB-cycle effect; purely cosmetic, so wall time from the
     /// renderer's own start is enough.
     pub(crate) effect_started: std::time::Instant,
+    /// Whether the user is typing right now (set by the frame source each frame).
+    pub(crate) typing_pose: bool,
     pub(crate) owner_thread: ThreadId,
     pub(crate) _not_send_or_sync: std::marker::PhantomData<Rc<()>>,
 }
@@ -238,6 +243,7 @@ impl Renderer {
                 window.width as f32,
                 window.height as f32,
             ),
+            typing_pose: false,
             effect_started: std::time::Instant::now(),
             owner_thread: thread::current().id(),
             _not_send_or_sync: std::marker::PhantomData,
@@ -533,7 +539,25 @@ impl Renderer {
             .unwrap_or(&self.model.empty_mask)
             .shader_resource
             .clone();
-        if let Some(background) = &self.model.background {
+        // The typing pose applies while the user types, and as soon as a key is
+        // drawn by the paw that normally holds the mouse.
+        let typing_active = self.model.typing.is_some()
+            && (self.typing_pose
+                || self
+                    .model
+                    .active_keys
+                    .iter()
+                    .any(|key| key.side == KeySide::Right));
+        let background_texture = if typing_active {
+            self.model
+                .typing
+                .as_ref()
+                .and_then(|typing| typing.background.as_ref())
+                .or(self.model.background.as_ref())
+        } else {
+            self.model.background.as_ref()
+        };
+        if let Some(background) = background_texture {
             let uniforms = Uniforms {
                 scale_offset,
                 multiply_color: [1.0; 4],
@@ -584,6 +608,15 @@ impl Renderer {
             if !mesh.visible || mesh.opacity <= 0.0 {
                 continue;
             }
+            if typing_active
+                && self
+                    .model
+                    .typing
+                    .as_ref()
+                    .is_some_and(|typing| typing.hides(mesh))
+            {
+                continue;
+            }
             let mask = mesh
                 .mask_target
                 .as_ref()
@@ -608,6 +641,72 @@ impl Renderer {
                 self.context
                     .OMSetBlendState(self.pipelines.blend(mesh.blend_mode), None, u32::MAX);
                 self.bind_mesh(mesh, &uniforms, mask)?;
+            }
+        }
+        // The typing pose's own overlay (the mouse paw lifted above the
+        // keyboard) is drawn over the model, and hidden while that paw is
+        // drawn pressing a key.
+        let typing_overlay = if typing_active
+            && !self
+                .model
+                .active_keys
+                .iter()
+                .any(|key| key.side == KeySide::Right)
+        {
+            self.model
+                .typing
+                .as_ref()
+                .and_then(|typing| typing.overlay.as_ref())
+        } else {
+            None
+        };
+        if let Some(texture) = typing_overlay {
+            let uniforms = Uniforms {
+                scale_offset,
+                multiply_color: [1.0; 4],
+                screen_color: [0.0; 4],
+                mask_settings: [0.0; 4],
+                corner_radius: self.corner_radius,
+                opacity: 1.0,
+                padding: rgb_effect,
+            };
+            // SAFETY: same contract as the background quad above: every bound
+            // resource is owned by `self.model` and outlives the draw call.
+            unsafe {
+                self.context.RSSetState(&self.pipelines.rasterizer);
+                self.context
+                    .OMSetBlendState(&self.pipelines.normal_blend, None, u32::MAX);
+                self.context.UpdateSubresource(
+                    &self.pipelines.constant_buffer,
+                    0,
+                    None,
+                    std::ptr::from_ref(&uniforms).cast(),
+                    0,
+                    0,
+                );
+                let vertex_buffer = Some(self.model.background_vertex_buffer.clone());
+                let stride = size_of::<bongocat_render::Vertex>() as u32;
+                let offset = 0_u32;
+                self.context.IASetVertexBuffers(
+                    0,
+                    1,
+                    Some(&raw const vertex_buffer),
+                    Some(&raw const stride),
+                    Some(&raw const offset),
+                );
+                self.context.IASetIndexBuffer(
+                    &self.model.background_index_buffer,
+                    DXGI_FORMAT_R16_UINT,
+                    0,
+                );
+                self.context.PSSetShaderResources(
+                    0,
+                    Some(&[
+                        Some(texture.shader_resource.clone()),
+                        Some(rgb_mask_resource.clone()),
+                    ]),
+                );
+                self.context.DrawIndexed(6, 0, 0);
             }
         }
         // Key overlays are the topmost layer so pressed-key imagery remains
