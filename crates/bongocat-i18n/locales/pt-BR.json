@@ -476,6 +476,21 @@
         },
         "show_all_pressed_keys": {
           "label": "Mostrar todas as teclas pressionadas"
+        },
+        "input_auto_switch": {
+          "label": "Trocar o modelo entre digitação e mouse"
+        },
+        "typing_model": {
+          "label": "Modelo usado ao digitar",
+          "options": {
+            "last_used": "Último modelo de teclado usado"
+          }
+        },
+        "pointer_model": {
+          "label": "Modelo usado com o mouse",
+          "options": {
+            "last_used": "Último modelo padrão usado"
+          }
         }
       },
       "gamepad": {

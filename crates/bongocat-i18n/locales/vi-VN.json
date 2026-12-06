@@ -476,6 +476,21 @@
         },
         "show_all_pressed_keys": {
           "label": "Hiện mọi phím đang giữ"
+        },
+        "input_auto_switch": {
+          "label": "Chuyển mô hình giữa gõ phím và dùng chuột"
+        },
+        "typing_model": {
+          "label": "Mô hình khi gõ phím",
+          "options": {
+            "last_used": "Mô hình bàn phím dùng gần nhất"
+          }
+        },
+        "pointer_model": {
+          "label": "Mô hình khi dùng chuột",
+          "options": {
+            "last_used": "Mô hình tiêu chuẩn dùng gần nhất"
+          }
         }
       },
       "gamepad": {

@@ -501,6 +501,30 @@ impl SettingsView {
         );
     }
 
+    /// Turn the typing/pointer model switch on or off; the targets are kept.
+    pub(super) fn set_input_auto_switch_enabled(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        let Some(snapshot) = self.snapshot.as_ref() else {
+            return;
+        };
+        if snapshot.input_auto_switch.enabled == enabled {
+            return;
+        }
+        let Some(expected_config_revision) = snapshot.config_revision else {
+            return;
+        };
+        self.start_request(
+            PendingOperation::InputAutoSwitch,
+            Some(SettingValue::InputAutoSwitch {
+                expected_config_revision,
+                settings: SettingsInputAutoSwitch {
+                    enabled,
+                    ..snapshot.input_auto_switch.clone()
+                },
+            }),
+            cx,
+        );
+    }
+
     /// Point one connection state at a model, or back at "the last model used".
     pub(super) fn set_gamepad_auto_switch_model(
         &mut self,
@@ -511,16 +535,37 @@ impl SettingsView {
         let Some(snapshot) = self.snapshot.as_ref() else {
             return;
         };
-        if *state.target(&snapshot.gamepad_auto_switch) == model {
+        if *state.target(snapshot) == model {
             return;
         }
         let Some(expected_config_revision) = snapshot.config_revision else {
             return;
         };
+        if matches!(
+            state,
+            GamepadConnectionState::Typing | GamepadConnectionState::Pointer
+        ) {
+            let mut settings = snapshot.input_auto_switch.clone();
+            if state == GamepadConnectionState::Typing {
+                settings.typing_model = model;
+            } else {
+                settings.pointer_model = model;
+            }
+            self.start_request(
+                PendingOperation::InputAutoSwitch,
+                Some(SettingValue::InputAutoSwitch {
+                    expected_config_revision,
+                    settings,
+                }),
+                cx,
+            );
+            return;
+        }
         let mut settings = snapshot.gamepad_auto_switch.clone();
         match state {
             GamepadConnectionState::Connected => settings.connected_model = model,
             GamepadConnectionState::Disconnected => settings.disconnected_model = model,
+            GamepadConnectionState::Typing | GamepadConnectionState::Pointer => {}
         }
         self.start_request(
             PendingOperation::GamepadAutoSwitch,

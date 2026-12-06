@@ -511,6 +511,18 @@ impl ShortcutAction {
     }
 }
 
+/// The per-frame input reading behind the typing/pointer model switch.
+///
+/// Read through [`RuntimeClient::input_activity`]. It carries counts and the raw
+/// pointer position only, never which keys are held.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct InputActivity {
+    pub pressed_key_count: usize,
+    pub pressed_mouse_button_count: usize,
+    /// The pointer's global logical position, once the platform has sent one.
+    pub pointer: Option<(f64, f64)>,
+}
+
 /// What a frame source needs to choose its frame interval.
 ///
 /// Read through [`RuntimeClient::frame_scheduling`] instead of cloning a whole

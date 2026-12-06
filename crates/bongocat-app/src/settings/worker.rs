@@ -530,6 +530,29 @@ pub(super) fn run_service(
                     .map(|_| snapshot(&application, &mut clock, false, startup_item.state()));
                 let _ = reply.respond(result);
             }
+            SettingsCommand::SetInputAutoSwitch {
+                expected_config_revision,
+                settings,
+                reply,
+            } => {
+                let result = check_revision(&application, expected_config_revision)
+                    .and_then(|()| {
+                        application
+                            .set_input_auto_switch(settings)
+                            .map_err(map_application_error)
+                    })
+                    .map(|_| snapshot(&application, &mut clock, false, startup_item.state()));
+                let _ = reply.respond(result);
+            }
+            SettingsCommand::InputFamilyChanged { typing } => {
+                if let Err(error) = application.apply_input_auto_switch(typing) {
+                    application.record_log_once(
+                        ApplicationLogEvent::new(ApplicationLogCode::ModelActivationFailed)
+                            .with_context(ApplicationLogContext::Operation("input_auto_switch"))
+                            .with_context(ApplicationLogContext::Reason(error.stable_code())),
+                    );
+                }
+            }
             SettingsCommand::GamepadConnectionChanged => {
                 if let Err(error) = application.apply_gamepad_auto_switch() {
                     // The current model stays on screen and the reason is

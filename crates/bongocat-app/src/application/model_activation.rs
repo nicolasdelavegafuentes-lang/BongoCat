@@ -9,7 +9,7 @@ use crate::model_identity::{
 use crate::model_input::input_bindings_for_committed_model;
 use crate::shortcut_config::assign_default_behavior_shortcuts;
 use crate::{ApplicationError, RUNTIME_TIMEOUT};
-use bongocat_config::{GamepadAutoSwitchConfig, ModelIdentity};
+use bongocat_config::{GamepadAutoSwitchConfig, InputAutoSwitchConfig, ModelIdentity};
 use bongocat_model::{CommittedModel, ModelId, ModelOrigin};
 use bongocat_render::ModelCommitToken;
 use bongocat_runtime::{ExpressionId, MotionId, MotionPriority, RuntimeCommand, RuntimeSnapshot};
@@ -203,6 +203,81 @@ impl Application {
         self.config = next_config;
         self.config_revision = Some(next_revision);
         Ok(())
+    }
+
+    /// Persist the typing/pointer model switch as one atomic change.
+    pub fn set_input_auto_switch(
+        &mut self,
+        settings: bongocat_ui_protocol::SettingsInputAutoSwitch,
+    ) -> Result<(), ApplicationError> {
+        let mut next_config = self.config.clone();
+        next_config.model.input_auto_switch = InputAutoSwitchConfig {
+            enabled: settings.enabled,
+            typing_model: settings
+                .typing_model
+                .as_ref()
+                .map(config_identity_from_settings),
+            pointer_model: settings
+                .pointer_model
+                .as_ref()
+                .map(config_identity_from_settings),
+        };
+        next_config.validate()?;
+        let next_revision = self
+            .config_store
+            .commit_if_revision(&next_config, self.ready_config_revision()?)?;
+        self.config = next_config;
+        self.config_revision = Some(next_revision);
+        Ok(())
+    }
+
+    /// Show the typing model once the user types, and the pointer model once the
+    /// user goes back to the mouse, if the user asked for that.
+    ///
+    /// Same rules as [`Self::apply_gamepad_auto_switch`]: nothing happens when the
+    /// switch is off, when the direction resolves to no model, or when that model
+    /// is already live, and a failure leaves the current model on screen. A
+    /// gamepad that is connected while the gamepad switch is on wins, so the two
+    /// switches never fight over the overlay.
+    pub fn apply_input_auto_switch(
+        &mut self,
+        typing: bool,
+    ) -> Result<Option<ModelIdentity>, ApplicationError> {
+        let switch = self.config.model.input_auto_switch.clone();
+        if !switch.enabled {
+            return Ok(None);
+        }
+        if self.config.model.gamepad_auto_switch.enabled
+            && self.runtime.client().connected_gamepad_count() > 0
+        {
+            return Ok(None);
+        }
+        let target = if typing {
+            switch
+                .typing_model
+                .or_else(|| self.last_keyboard_model.clone())
+        } else {
+            switch
+                .pointer_model
+                .or_else(|| self.last_standard_model.clone())
+        };
+        let Some(target) = target else {
+            return Ok(None);
+        };
+        if self.live_model_identity().as_ref() == Some(&target) {
+            return Ok(None);
+        }
+        self.application_log.record(
+            ApplicationLogEvent::new(ApplicationLogCode::ModelPrepareStarted)
+                .with_context(ApplicationLogContext::Operation("input_auto_switch"))
+                .with_context(ApplicationLogContext::State(if typing {
+                    "typing"
+                } else {
+                    "pointer"
+                })),
+        );
+        self.select_model(model_origin_from_config(target.source), target.id.as_str())?;
+        Ok(Some(target))
     }
 
     /// Bring the shown model in line with gamepad connectivity, if the user

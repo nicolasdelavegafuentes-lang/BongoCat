@@ -52,6 +52,16 @@ pub(super) fn configured_model_key(application: &Application) -> Option<Settings
 /// last model activated for this input family", which the product resolves from
 /// what happened rather than from configuration. The settings window therefore
 /// shows it as its own choice instead of an empty control.
+pub(super) fn settings_input_auto_switch(
+    switch: &bongocat_config::InputAutoSwitchConfig,
+) -> bongocat_ui_protocol::SettingsInputAutoSwitch {
+    bongocat_ui_protocol::SettingsInputAutoSwitch {
+        enabled: switch.enabled,
+        typing_model: switch.typing_model.as_ref().map(settings_key_from_config),
+        pointer_model: switch.pointer_model.as_ref().map(settings_key_from_config),
+    }
+}
+
 pub(super) fn settings_gamepad_auto_switch(
     switch: &GamepadAutoSwitchConfig,
 ) -> SettingsGamepadAutoSwitch {

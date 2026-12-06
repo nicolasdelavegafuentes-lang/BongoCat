@@ -161,6 +161,12 @@ pub enum SettingsCommand {
         settings: SettingsGamepadAutoSwitch,
         reply: SettingsReply<Result<SettingsSnapshot, SettingsError>>,
     },
+    /// Persist the typing/pointer model switch as one atomic change.
+    SetInputAutoSwitch {
+        expected_config_revision: u64,
+        settings: SettingsInputAutoSwitch,
+        reply: SettingsReply<Result<SettingsSnapshot, SettingsError>>,
+    },
     /// Whether a model returns to the expression the user last chose for it.
     ///
     /// The switch alone: the remembered expressions themselves are never shown or
@@ -196,6 +202,13 @@ pub enum SettingsCommand {
     /// could not queue is retried by the next frame, and a late notice still
     /// switches on the state that holds when it is handled.
     GamepadConnectionChanged,
+    /// The user moved from the mouse to the keyboard (`typing: true`) or back.
+    ///
+    /// Unlike gamepad connectivity the runtime keeps no "current input family"
+    /// state: the frame source is the only observer, so the notice carries it.
+    InputFamilyChanged {
+        typing: bool,
+    },
     SetLoggingSettings {
         expected_config_revision: u64,
         settings: SettingsLogging,

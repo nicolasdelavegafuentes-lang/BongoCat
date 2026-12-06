@@ -30,7 +30,7 @@ pub use appearance::{AppearanceConfig, Language, Theme};
 pub use input::{GamepadInputConfig, InputConfig, MouseInputConfig};
 pub use logging::{LoggingConfig, LoggingLevel};
 pub use model::{
-    BuiltInModelMetadata, GamepadAutoSwitchConfig, ImportedModelMetadata,
+    BuiltInModelMetadata, GamepadAutoSwitchConfig, ImportedModelMetadata, InputAutoSwitchConfig,
     MAXIMUM_MODEL_BEHAVIOR_NAMES, MAXIMUM_MODEL_EXPRESSION_MEMORIES,
     MODEL_BEHAVIOR_NAME_MAXIMUM_CHARS, MODEL_EXPRESSION_MEMORY_MAXIMUM_NAME_BYTES,
     MODEL_METADATA_MAXIMUM_ID_BYTES, MODEL_METADATA_MAXIMUM_TITLE_CHARS, ModelBehaviorName,
@@ -109,6 +109,7 @@ impl Default for NativeConfig {
                 ignore_pointer: false,
                 random_behavior: RandomBehaviorConfig::default(),
                 gamepad_auto_switch: GamepadAutoSwitchConfig::default(),
+                input_auto_switch: InputAutoSwitchConfig::default(),
                 remember_last_expression: false,
                 toggle_repeated_expression: false,
                 allow_motion_overlap: false,
@@ -199,6 +200,14 @@ impl NativeConfig {
             (
                 "model.gamepad_auto_switch.disconnected_model.id",
                 self.model.gamepad_auto_switch.disconnected_model.as_ref(),
+            ),
+            (
+                "model.input_auto_switch.typing_model.id",
+                self.model.input_auto_switch.typing_model.as_ref(),
+            ),
+            (
+                "model.input_auto_switch.pointer_model.id",
+                self.model.input_auto_switch.pointer_model.as_ref(),
             ),
         ] {
             if target.is_some_and(|target| !is_portable_model_id(&target.id)) {

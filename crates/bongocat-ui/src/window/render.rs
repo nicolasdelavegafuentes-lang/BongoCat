@@ -150,6 +150,12 @@ impl Render for SettingsView {
                 .as_ref()
                 .is_some_and(|snapshot| snapshot.gamepad_auto_switch.enabled),
         );
+        let input_auto_switch_gate = SettingGate::new(
+            editing_blocked,
+            snapshot
+                .as_ref()
+                .is_some_and(|snapshot| snapshot.input_auto_switch.enabled),
+        );
         // One gate per shortcut scope: the switch that owns the group plus the
         // shared structural editing state. Each scope's rows read their own
         // gate; the gate switches themselves stay operable while off.
@@ -181,6 +187,8 @@ impl Render for SettingsView {
         // reads the very entities the view syncs and subscribes to.
         let gamepad_connected_model_select = self.gamepad_connected_model_select.clone();
         let gamepad_disconnected_model_select = self.gamepad_disconnected_model_select.clone();
+        let typing_model_select = self.typing_model_select.clone();
+        let pointer_model_select = self.pointer_model_select.clone();
         self.sync_model_selection_dialog(window, cx);
         self.sync_mver_mode_dialog(window, cx);
         self.sync_plugin_settings_dialog(window, cx);
@@ -346,6 +354,16 @@ impl Render for SettingsView {
         let gamepad_disconnected_choices = gamepad_auto_switch_choices(
             snapshot.as_ref(),
             GamepadConnectionState::Disconnected,
+            language,
+        );
+        let typing_choices = gamepad_auto_switch_choices(
+            snapshot.as_ref(),
+            GamepadConnectionState::Typing,
+            language,
+        );
+        let pointer_choices = gamepad_auto_switch_choices(
+            snapshot.as_ref(),
+            GamepadConnectionState::Pointer,
             language,
         );
 
@@ -1180,6 +1198,46 @@ impl Render for SettingsView {
                                 }
                             },
                         ),
+                    ),
+                    SettingItem::new(
+                        bongocat_i18n::text(
+                            language.catalog_locale(),
+                            "settings.input_interaction.keyboard.input_auto_switch.label",
+                        ),
+                        SettingField::switch(
+                            {
+                                let view = view_entity.clone();
+                                move |app| {
+                                    view.read(app)
+                                        .snapshot
+                                        .as_ref()
+                                        .is_some_and(|s| s.input_auto_switch.enabled)
+                                }
+                            },
+                            {
+                                let view = view_entity.clone();
+                                move |value, app| {
+                                    view.update(app, |view, cx| {
+                                        view.set_input_auto_switch_enabled(value, cx)
+                                    });
+                                }
+                            },
+                        ),
+                    )
+                    .disabled(input_auto_switch_gate.disables_switch()),
+                    gamepad_auto_switch_model_row(
+                        "settings.input_interaction.keyboard.typing_model.label",
+                        language,
+                        typing_choices,
+                        &typing_model_select,
+                        input_auto_switch_gate,
+                    ),
+                    gamepad_auto_switch_model_row(
+                        "settings.input_interaction.keyboard.pointer_model.label",
+                        language,
+                        pointer_choices,
+                        &pointer_model_select,
+                        input_auto_switch_gate,
                     ),
                 ], &keyboard_keywords)),
             SettingGroup::new()

@@ -10,9 +10,9 @@
 
 use crate::model_identity::{config_source_from_model, config_source_from_settings};
 use bongocat_config::{
-    CompiledShortcuts, ConfigError, GamepadAutoSwitchConfig, ModelBehaviorAction,
-    ModelBehaviorBinding, ModelIdentity, ModelSource, NativeConfig, ShortcutBinding,
-    ShortcutConfig, ShortcutModifiers,
+    CompiledShortcuts, ConfigError, GamepadAutoSwitchConfig, InputAutoSwitchConfig,
+    ModelBehaviorAction, ModelBehaviorBinding, ModelIdentity, ModelSource, NativeConfig,
+    ShortcutBinding, ShortcutConfig, ShortcutModifiers,
 };
 use bongocat_model::{CommittedModel, ModelBehaviorSnapshot, ModelId};
 
@@ -49,6 +49,24 @@ pub(crate) fn without_removed_model_targets(
     let mut next = switch.clone();
     let mut changed = false;
     for target in [&mut next.connected_model, &mut next.disconnected_model] {
+        if target.as_ref().is_some_and(|target| {
+            target.source == ModelSource::Imported && target.id == removed.as_str()
+        }) {
+            *target = None;
+            changed = true;
+        }
+    }
+    (next, changed)
+}
+
+/// [`without_removed_model_targets`] for the typing/pointer switch.
+pub(crate) fn without_removed_input_targets(
+    switch: &InputAutoSwitchConfig,
+    removed: &ModelId,
+) -> (InputAutoSwitchConfig, bool) {
+    let mut next = switch.clone();
+    let mut changed = false;
+    for target in [&mut next.typing_model, &mut next.pointer_model] {
         if target.as_ref().is_some_and(|target| {
             target.source == ModelSource::Imported && target.id == removed.as_str()
         }) {

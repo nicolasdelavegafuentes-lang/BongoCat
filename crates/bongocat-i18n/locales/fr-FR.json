@@ -476,6 +476,21 @@
         },
         "show_all_pressed_keys": {
           "label": "Afficher toutes les touches maintenues"
+        },
+        "input_auto_switch": {
+          "label": "Changer de modèle entre la frappe et la souris"
+        },
+        "typing_model": {
+          "label": "Modèle utilisé pendant la frappe",
+          "options": {
+            "last_used": "Dernier modèle clavier utilisé"
+          }
+        },
+        "pointer_model": {
+          "label": "Modèle utilisé avec la souris",
+          "options": {
+            "last_used": "Dernier modèle standard utilisé"
+          }
         }
       },
       "gamepad": {

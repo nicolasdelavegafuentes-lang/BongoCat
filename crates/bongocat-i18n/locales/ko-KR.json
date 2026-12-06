@@ -476,6 +476,21 @@
         },
         "show_all_pressed_keys": {
           "label": "누르고 있는 모든 키 표시"
+        },
+        "input_auto_switch": {
+          "label": "타이핑과 마우스 사용에 따라 모델 전환"
+        },
+        "typing_model": {
+          "label": "타이핑할 때 사용할 모델",
+          "options": {
+            "last_used": "마지막으로 사용한 키보드 모델"
+          }
+        },
+        "pointer_model": {
+          "label": "마우스를 사용할 때 모델",
+          "options": {
+            "last_used": "마지막으로 사용한 표준 모델"
+          }
         }
       },
       "gamepad": {

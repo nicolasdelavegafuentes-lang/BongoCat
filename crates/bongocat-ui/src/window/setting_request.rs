@@ -289,6 +289,14 @@ impl SettingsView {
                         .set_gamepad_auto_switch(expected_config_revision, settings)
                         .await
                 }
+                Some(SettingValue::InputAutoSwitch {
+                    expected_config_revision,
+                    settings,
+                }) => {
+                    client
+                        .set_input_auto_switch(expected_config_revision, settings)
+                        .await
+                }
                 Some(SettingValue::RememberLastExpression {
                     expected_config_revision,
                     enabled,

@@ -55,6 +55,7 @@ pub struct SettingsSnapshot {
     /// The configured gamepad-connection model switch. The settings service is
     /// what acts on it, so the view only reads the gate and the two targets.
     pub gamepad_auto_switch: SettingsGamepadAutoSwitch,
+    pub input_auto_switch: SettingsInputAutoSwitch,
     /// Whether a model returns to the expression the user last chose for it.
     ///
     /// The remembered expressions are not shown: the switch is the whole of the
@@ -202,6 +203,18 @@ pub struct SettingsGamepadAutoSwitch {
     pub enabled: bool,
     pub connected_model: Option<SettingsModelKey>,
     pub disconnected_model: Option<SettingsModelKey>,
+}
+
+/// Choosing the shown model from the input the user is using right now.
+///
+/// `typing_model` is shown while the user types and `pointer_model` while the
+/// user moves or clicks the mouse; `None` means the last model of that input
+/// mode the user activated.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct SettingsInputAutoSwitch {
+    pub enabled: bool,
+    pub typing_model: Option<SettingsModelKey>,
+    pub pointer_model: Option<SettingsModelKey>,
 }
 
 impl Default for SettingsGamepadAxisSettings {

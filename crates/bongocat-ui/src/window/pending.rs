@@ -37,6 +37,7 @@ pub(crate) enum PendingOperation {
     GamepadAxisSettings,
     CursorSettings,
     GamepadAutoSwitch,
+    InputAutoSwitch,
     RememberLastExpression,
     ToggleRepeatedExpression,
     AllowMotionOverlap,
@@ -156,6 +157,10 @@ pub(crate) enum SettingValue {
     GamepadAutoSwitch {
         expected_config_revision: u64,
         settings: SettingsGamepadAutoSwitch,
+    },
+    InputAutoSwitch {
+        expected_config_revision: u64,
+        settings: SettingsInputAutoSwitch,
     },
     RememberLastExpression {
         expected_config_revision: u64,

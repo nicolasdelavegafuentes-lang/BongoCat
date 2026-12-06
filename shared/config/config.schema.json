@@ -118,6 +118,38 @@
       ],
       "type": "object"
     },
+    "InputAutoSwitchConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "pointer_model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "typing_model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "type": "object"
+    },
     "InputConfig": {
       "additionalProperties": false,
       "properties": {
@@ -270,6 +302,14 @@
           },
           "type": "array",
           "uniqueItems": true
+        },
+        "input_auto_switch": {
+          "$ref": "#/$defs/InputAutoSwitchConfig",
+          "default": {
+            "enabled": false,
+            "pointer_model": null,
+            "typing_model": null
+          }
         },
         "last_expressions": {
           "items": {

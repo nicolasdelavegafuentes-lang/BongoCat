@@ -23,6 +23,7 @@
 mod binary_tests;
 mod dev_plugins;
 mod gamepad_observer;
+mod input_family_observer;
 #[cfg(target_os = "macos")]
 mod macos_menu;
 mod model_cover;
@@ -92,6 +93,7 @@ use taskbar_settle::{
 };
 
 use gamepad_observer::GamepadConnectionObserver;
+use input_family_observer::InputFamilyObserver;
 use model_cover::{COVER_CAPTURE_POLL_INTERVAL_MS, capture_model_cover_without_blocking};
 use overlay_placement::OverlayPlacementDebouncer;
 use preset_root::preset_root;
@@ -1202,6 +1204,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut last_overlay_bounds = None;
             let mut overlay_placement_debouncer = OverlayPlacementDebouncer::default();
             let mut gamepad_connections = GamepadConnectionObserver::default();
+            let mut input_family = InputFamilyObserver::default();
             let mut retry_delay = None;
             let mut frame_pacer: Option<bongocat_runtime::FramePacer> = None;
             loop {
@@ -1494,6 +1497,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if keep_running {
                     gamepad_connections.observe(
                         frame_runtime_client.connected_gamepad_count(),
+                        &frame_settings_client,
+                    );
+                    input_family.observe(
+                        frame_runtime_client.input_activity(),
+                        Instant::now(),
                         &frame_settings_client,
                     );
                 }

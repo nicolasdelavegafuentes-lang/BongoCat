@@ -135,8 +135,10 @@ impl SettingsView {
                 GamepadConnectionState::Disconnected,
                 &self.gamepad_disconnected_model_select,
             ),
+            (GamepadConnectionState::Typing, &self.typing_model_select),
+            (GamepadConnectionState::Pointer, &self.pointer_model_select),
         ] {
-            let configured = state.target(&snapshot.gamepad_auto_switch);
+            let configured = state.target(snapshot);
             let options =
                 gamepad_auto_switch_choices(Some(snapshot), state, snapshot.resolved_language);
             // The list is rebuilt from the catalog, so the committed value has to
@@ -257,6 +259,32 @@ impl SettingsView {
                 cx,
             )
         });
+        let typing_model_select = cx.new(|cx| {
+            SelectState::new(
+                SearchableVec::new(gamepad_auto_switch_options(
+                    &[],
+                    GamepadConnectionState::Typing,
+                    None,
+                    seed.language,
+                )),
+                Some(IndexPath::new(0)),
+                window,
+                cx,
+            )
+        });
+        let pointer_model_select = cx.new(|cx| {
+            SelectState::new(
+                SearchableVec::new(gamepad_auto_switch_options(
+                    &[],
+                    GamepadConnectionState::Pointer,
+                    None,
+                    seed.language,
+                )),
+                Some(IndexPath::new(0)),
+                window,
+                cx,
+            )
+        });
         cx.subscribe(
             &language_select,
             |view, _, event: &SelectEvent<SearchableVec<&'static str>>, cx| {
@@ -328,6 +356,8 @@ impl SettingsView {
                 GamepadConnectionState::Disconnected,
                 &gamepad_disconnected_model_select,
             ),
+            (GamepadConnectionState::Typing, &typing_model_select),
+            (GamepadConnectionState::Pointer, &pointer_model_select),
         ] {
             cx.subscribe(
                 select,
@@ -407,6 +437,8 @@ impl SettingsView {
             logging_level_select,
             random_behavior_mode_select,
             gamepad_connected_model_select,
+            typing_model_select,
+            pointer_model_select,
             gamepad_disconnected_model_select,
             request_quit,
             request_update,

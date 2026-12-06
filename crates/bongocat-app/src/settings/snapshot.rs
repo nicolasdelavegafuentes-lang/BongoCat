@@ -292,6 +292,9 @@ pub(super) fn snapshot(
         gamepad_auto_switch: settings_gamepad_auto_switch(
             &application.config().model.gamepad_auto_switch,
         ),
+        input_auto_switch: settings_input_auto_switch(
+            &application.config().model.input_auto_switch,
+        ),
         remember_last_expression: application.config().model.remember_last_expression,
         toggle_repeated_expression: application.config().model.toggle_repeated_expression,
         allow_motion_overlap: application.config().model.allow_motion_overlap,

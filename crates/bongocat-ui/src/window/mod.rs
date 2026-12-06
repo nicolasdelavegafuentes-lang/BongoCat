@@ -6,17 +6,17 @@
 
 use crate::{
     ModifierKey, SettingsBuildInfo, SettingsClient, SettingsCursorSettings, SettingsError,
-    SettingsErrorCode, SettingsGamepadAutoSwitch, SettingsGamepadAxisSettings, SettingsLanguage,
-    SettingsLogLevel, SettingsLogging, SettingsModelAvailability, SettingsModelBehavior,
-    SettingsModelBehaviorBinding, SettingsModelBehaviorName, SettingsModelDiagnostic,
-    SettingsModelEntry, SettingsModelImportMonitor, SettingsModelImportOperation,
-    SettingsModelImportRequest, SettingsModelKey, SettingsModelMode, SettingsModelOrigin,
-    SettingsModelSettings, SettingsModelSourceCandidate, SettingsModelSourceContent,
-    SettingsMverMode, SettingsOperationId, SettingsOverlay, SettingsRandomBehavior,
-    SettingsRandomBehaviorMode, SettingsRuntimeErrorCode, SettingsShortcutBinding,
-    SettingsShortcuts, SettingsSnapshot, SettingsStartupItemState, SettingsStartupItemStatus,
-    SettingsStartupItemUnsupportedReason, SettingsTheme, SettingsWindowPlacement,
-    SettingsWindowState,
+    SettingsErrorCode, SettingsGamepadAutoSwitch, SettingsGamepadAxisSettings,
+    SettingsInputAutoSwitch, SettingsLanguage, SettingsLogLevel, SettingsLogging,
+    SettingsModelAvailability, SettingsModelBehavior, SettingsModelBehaviorBinding,
+    SettingsModelBehaviorName, SettingsModelDiagnostic, SettingsModelEntry,
+    SettingsModelImportMonitor, SettingsModelImportOperation, SettingsModelImportRequest,
+    SettingsModelKey, SettingsModelMode, SettingsModelOrigin, SettingsModelSettings,
+    SettingsModelSourceCandidate, SettingsModelSourceContent, SettingsMverMode,
+    SettingsOperationId, SettingsOverlay, SettingsRandomBehavior, SettingsRandomBehaviorMode,
+    SettingsRuntimeErrorCode, SettingsShortcutBinding, SettingsShortcuts, SettingsSnapshot,
+    SettingsStartupItemState, SettingsStartupItemStatus, SettingsStartupItemUnsupportedReason,
+    SettingsTheme, SettingsWindowPlacement, SettingsWindowState,
 };
 use bongocat_config::ShortcutChord;
 use bongocat_platform::{
@@ -351,6 +351,8 @@ pub struct SettingsView {
     /// The model each gamepad connection state switches to. Their option lists
     /// come from the model catalog, so they are rebuilt on every snapshot.
     pub(crate) gamepad_connected_model_select: Entity<GamepadModelSelectState>,
+    pub(crate) typing_model_select: Entity<GamepadModelSelectState>,
+    pub(crate) pointer_model_select: Entity<GamepadModelSelectState>,
     pub(crate) gamepad_disconnected_model_select: Entity<GamepadModelSelectState>,
     pub(crate) request_quit: Rc<dyn Fn(&mut App)>,
     /// Opens the update window and starts a check.

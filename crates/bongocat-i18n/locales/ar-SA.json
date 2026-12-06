@@ -476,6 +476,21 @@
         },
         "show_all_pressed_keys": {
           "label": "إظهار كل مفتاح مضغوط"
+        },
+        "input_auto_switch": {
+          "label": "تبديل النموذج بين الكتابة واستخدام الفأرة"
+        },
+        "typing_model": {
+          "label": "النموذج المستخدم أثناء الكتابة",
+          "options": {
+            "last_used": "آخر نموذج لوحة مفاتيح مستخدم"
+          }
+        },
+        "pointer_model": {
+          "label": "النموذج المستخدم مع الفأرة",
+          "options": {
+            "last_used": "آخر نموذج قياسي مستخدم"
+          }
         }
       },
       "gamepad": {

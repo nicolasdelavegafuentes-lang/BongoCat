@@ -31,7 +31,8 @@ pub(crate) const SHADER_SOURCE: &str = r#"
         // Model/drawable opacity only. Window presentation opacity is applied
         // once to the completed DirectComposition surface.
         float opacity;
-        float3 padding;
+        // x: RGB-cycle hue shift in turns, y: 1 when the RGB mask in t1 applies.
+        float3 rgb_cycle;
     };
 
     // The plugin layer's own uniforms, at the same slot the model quad uses so
@@ -84,6 +85,16 @@ pub(crate) const SHADER_SOURCE: &str = r#"
     Texture2D<float4> layer_texture : register(t0);
     SamplerState texture_sampler : register(s0);
 
+    // Rotate a colour's hue around the grey axis (Rodrigues). Linear, so it is
+    // valid on the premultiplied colours this shader works with.
+    float3 hue_rotate(float3 color, float turns) {
+        float angle = turns * 6.28318530718;
+        float c = cos(angle);
+        float s = sin(angle);
+        float3 axis = float3(0.57735026919, 0.57735026919, 0.57735026919);
+        return color * c + cross(axis, color) * s + axis * dot(axis, color) * (1.0 - c);
+    }
+
     // Texture RGB is premultiplied by alpha before upload. Keep the encoded
     // values in this UNORM view; filtering premultiplied texels prevents hidden
     // RGB in transparent texels from creating a fringe around the model.
@@ -92,6 +103,12 @@ pub(crate) const SHADER_SOURCE: &str = r#"
         float3 color = texture_color.rgb * multiply_color.rgb;
         color = (color + screen_color.rgb * texture_color.a)
               - (color * screen_color.rgb);
+        // Animated RGB: the model's rgb-mask marks which pixels of the
+        // background and key images cycle through the rainbow.
+        if (rgb_cycle.y > 0.5) {
+            float rgb_mask = mask_texture.Sample(texture_sampler, input.uv).a;
+            color = lerp(color, max(hue_rotate(color, rgb_cycle.x), 0.0), rgb_mask);
+        }
         float mask = 1.0;
         if (mask_settings.z > 0.5) {
             float2 mask_uv = input.position.xy / mask_settings.xy;

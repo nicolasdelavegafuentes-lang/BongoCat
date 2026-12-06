@@ -9,7 +9,7 @@ use crate::model_listing::{
     STANDARD_PRESET_MODEL_ID, model_input_mode_from_mver, model_input_mode_from_store,
 };
 use crate::model_titles::{installed_model_title, legacy_mode_label, legacy_model_title};
-use crate::shortcut_config::without_removed_model_targets;
+use crate::shortcut_config::{without_removed_input_targets, without_removed_model_targets};
 use bongocat_config::{ImportedModelMetadata, ModelSource};
 use bongocat_model::{InstalledModel, ModelId, ModelOrigin};
 use bongocat_model_store::{
@@ -39,7 +39,12 @@ impl Application {
             // The "last model used" memory is session state, so a removed model
             // only has to be forgotten here: keeping it would make the next
             // gamepad transition ask for files that no longer exist.
-            for remembered in [&mut self.last_gamepad_model, &mut self.last_other_model] {
+            for remembered in [
+                &mut self.last_gamepad_model,
+                &mut self.last_other_model,
+                &mut self.last_keyboard_model,
+                &mut self.last_standard_model,
+            ] {
                 if remembered
                     .as_ref()
                     .is_some_and(|live| live.id == id.as_str())
@@ -47,8 +52,11 @@ impl Application {
                     *remembered = None;
                 }
             }
-            let (auto_switch, targets_changed) =
+            let (auto_switch, gamepad_targets_changed) =
                 without_removed_model_targets(&self.config.model.gamepad_auto_switch, &id);
+            let (input_switch, input_targets_changed) =
+                without_removed_input_targets(&self.config.model.input_auto_switch, &id);
+            let targets_changed = gamepad_targets_changed || input_targets_changed;
             let last_expressions = self.without_removed_model_memories(&id);
             let behavior_names = self.without_removed_model_behavior_names(&id);
             let memories_changed = last_expressions.len()
@@ -61,6 +69,7 @@ impl Application {
                 self.commit_model_metadata(
                     installed_models,
                     auto_switch,
+                    input_switch,
                     last_expressions,
                     behavior_names,
                 )?;

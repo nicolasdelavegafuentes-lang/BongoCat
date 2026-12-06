@@ -54,6 +54,11 @@
       "connected_model": null,
       "disconnected_model": null
     },
+    "input_auto_switch": {
+      "enabled": false,
+      "typing_model": null,
+      "pointer_model": null
+    },
     "remember_last_expression": false,
     "toggle_repeated_expression": false,
     "allow_motion_overlap": false,

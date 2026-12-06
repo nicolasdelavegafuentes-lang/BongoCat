@@ -28,6 +28,9 @@ pub(crate) struct GpuModel {
     /// in the canvas frame — every model the product ships — get the canvas quad.
     pub(crate) key_overlay_buffers: BTreeMap<KeyAssetId, ID3D11Buffer>,
     pub(crate) background: Option<TextureResource>,
+    /// Optional `resources/rgb-mask.png` next to the background: its alpha marks
+    /// the pixels of the background and key images whose colour cycles.
+    pub(crate) rgb_mask: Option<TextureResource>,
     pub(crate) background_vertex_buffer: ID3D11Buffer,
     pub(crate) background_index_buffer: ID3D11Buffer,
     pub(crate) meshes: Vec<Mesh>,
@@ -165,6 +168,27 @@ impl GpuModel {
                 )
             })
             .transpose()?;
+        let rgb_mask = match resources.background.as_ref() {
+            Some(asset) => {
+                let path = asset.path.with_file_name("rgb-mask.png");
+                match image::image_dimensions(&path) {
+                    Ok((width, height)) => Some(unsafe {
+                        load_texture(
+                            device,
+                            context,
+                            &TextureAsset {
+                                id: TextureId::new(usize::MAX - 1),
+                                path,
+                                width,
+                                height,
+                            },
+                        )
+                    }?),
+                    Err(_) => None,
+                }
+            }
+            None => None,
+        };
         let canvas_bounds = ModelBounds::from_canvas(snapshot.canvas);
         let mut key_overlay_buffers = BTreeMap::new();
         for asset in &resources.key_assets {
@@ -238,6 +262,7 @@ impl GpuModel {
             key_textures,
             key_overlay_buffers,
             background,
+            rgb_mask,
             background_vertex_buffer: unsafe {
                 create_buffer(
                     device,

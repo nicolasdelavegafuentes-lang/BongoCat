@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### ✨ Features
+
+- Added an option to switch the model automatically between typing and using the mouse, and animated RGB colours for models that ship an `rgb-mask.png`.
+
 ## 2.4.1 - 2026-10-28
 
 ### 🎨 Interface

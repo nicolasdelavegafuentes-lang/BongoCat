@@ -8,8 +8,8 @@ use crate::model_listing::{
 use crate::model_titles::normalize_model_title;
 use crate::{ApplicationError, PNG_SIGNATURE};
 use bongocat_config::{
-    BuiltInModelMetadata, GamepadAutoSwitchConfig, ImportedModelMetadata, ModelBehaviorName,
-    ModelExpressionMemory, ModelInputMode,
+    BuiltInModelMetadata, GamepadAutoSwitchConfig, ImportedModelMetadata, InputAutoSwitchConfig,
+    ModelBehaviorName, ModelExpressionMemory, ModelInputMode,
 };
 use bongocat_model::{ModelCatalogEntry, ModelId, ModelOrigin, ModelPackageLimits};
 use bongocat_model_store::preset_cover_exists;
@@ -311,11 +311,13 @@ impl Application {
         records: Vec<ImportedModelMetadata>,
     ) -> Result<(), ApplicationError> {
         let gamepad_auto_switch = self.config.model.gamepad_auto_switch.clone();
+        let input_auto_switch = self.config.model.input_auto_switch.clone();
         let last_expressions = self.config.model.last_expressions.clone();
         let behavior_names = self.config.model.behavior_names.clone();
         self.commit_model_metadata(
             records,
             gamepad_auto_switch,
+            input_auto_switch,
             last_expressions,
             behavior_names,
         )
@@ -332,12 +334,14 @@ impl Application {
         &mut self,
         records: Vec<ImportedModelMetadata>,
         gamepad_auto_switch: GamepadAutoSwitchConfig,
+        input_auto_switch: InputAutoSwitchConfig,
         last_expressions: Vec<ModelExpressionMemory>,
         behavior_names: Vec<ModelBehaviorName>,
     ) -> Result<(), ApplicationError> {
         let mut next_config = self.config.clone();
         next_config.model.imported_models = records;
         next_config.model.gamepad_auto_switch = gamepad_auto_switch;
+        next_config.model.input_auto_switch = input_auto_switch;
         next_config.model.last_expressions = last_expressions;
         next_config.model.behavior_names = behavior_names;
         let next_revision = self

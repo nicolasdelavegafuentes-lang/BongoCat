@@ -486,6 +486,7 @@ mod tests {
             gamepad_axis_settings: SettingsGamepadAxisSettings::default(),
             cursor_settings: SettingsCursorSettings::default(),
             gamepad_auto_switch: SettingsGamepadAutoSwitch::default(),
+            input_auto_switch: bongocat_ui_protocol::SettingsInputAutoSwitch::default(),
             remember_last_expression: false,
             toggle_repeated_expression: false,
             allow_motion_overlap: false,

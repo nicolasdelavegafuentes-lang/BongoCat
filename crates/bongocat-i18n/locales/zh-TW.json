@@ -476,6 +476,21 @@
         },
         "show_all_pressed_keys": {
           "label": "同時顯示所有按下的鍵"
+        },
+        "input_auto_switch": {
+          "label": "在打字與使用滑鼠之間切換模型"
+        },
+        "typing_model": {
+          "label": "打字時使用的模型",
+          "options": {
+            "last_used": "上次使用的鍵盤模型"
+          }
+        },
+        "pointer_model": {
+          "label": "使用滑鼠時的模型",
+          "options": {
+            "last_used": "上次使用的標準模型"
+          }
         }
       },
       "gamepad": {

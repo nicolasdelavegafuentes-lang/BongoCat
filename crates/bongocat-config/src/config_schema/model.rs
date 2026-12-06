@@ -66,6 +66,11 @@ pub struct ModelConfig {
     pub random_behavior: RandomBehaviorConfig,
     /// Switching the selected model when gamepads connect or disconnect.
     pub gamepad_auto_switch: GamepadAutoSwitchConfig,
+    /// Switching the selected model between typing and using the mouse.
+    ///
+    /// Added after v2.4.1, so `#[serde(default)]` keeps older documents loading.
+    #[serde(default)]
+    pub input_auto_switch: InputAutoSwitchConfig,
     /// Whether a model returns to the expression the user last chose for it.
     ///
     /// Defaults to `false`: a fresh configuration has never been told to restore
@@ -287,6 +292,22 @@ pub struct GamepadAutoSwitchConfig {
     /// activated model of any other mode, and there is nothing to switch to
     /// until the user has activated one.
     pub disconnected_model: Option<ModelIdentity>,
+}
+
+/// Switching the shown model when the user goes from the mouse to the keyboard
+/// and back.
+///
+/// `typing_model` is shown once the user starts typing and `pointer_model` once
+/// the user moves or clicks the mouse again. `None` means the last activated
+/// model of that input mode (keyboard-mode for typing, standard-mode for the
+/// pointer); until one has been activated there is nothing to switch to.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(any(test, feature = "schema-generation"), derive(JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct InputAutoSwitchConfig {
+    pub enabled: bool,
+    pub typing_model: Option<ModelIdentity>,
+    pub pointer_model: Option<ModelIdentity>,
 }
 
 /// The stable identity of a model as seen by the user-facing configuration.

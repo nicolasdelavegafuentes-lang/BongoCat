@@ -112,6 +112,28 @@ impl RuntimeClient {
             .connected_gamepad_count
     }
 
+    /// What the user is touching right now, read in place for the frame source.
+    ///
+    /// Same reasoning as [`Self::connected_gamepad_count`]: the typing/pointer
+    /// model switch polls this once per frame, so it must not copy the whole
+    /// snapshot. Only counts and the raw pointer position leave the lock — never
+    /// which keys are held.
+    pub fn input_activity(&self) -> InputActivity {
+        let snapshot = self
+            .snapshot
+            .value
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        InputActivity {
+            pressed_key_count: snapshot.input.pressed_key_count,
+            pressed_mouse_button_count: snapshot.input.pressed_mouse_button_count,
+            pointer: snapshot
+                .cursor
+                .sample
+                .map(|sample| (sample.pointer.x, sample.pointer.y)),
+        }
+    }
+
     /// The remembered expression a reader has not persisted yet, if it changed
     /// since `recorded`.
     ///

@@ -1,0 +1,30 @@
+name: Build Windows (personal)
+
+# Builds an unsigned Windows installer of this fork for personal use, on demand
+# from the Actions tab or whenever the feature branch is pushed. No update
+# signing key is needed: without it the packaging step skips the update assets.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/input-auto-switch-rgb
+
+jobs:
+  windows-x64:
+    name: Build Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Install the target for the pinned toolchain
+        run: rustup target add x86_64-pc-windows-msvc
+      - uses: taiki-e/install-action@just
+      - name: Build the Production product and package the installer
+        run: just build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BongoCat-windows-installer
+          path: target/package/BongoCat_*.exe
+          if-no-files-found: error

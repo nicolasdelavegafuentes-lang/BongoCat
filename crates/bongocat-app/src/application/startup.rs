@@ -329,6 +329,8 @@ impl Application {
             active_model_id,
             last_gamepad_model: None,
             last_other_model: None,
+            last_keyboard_model: None,
+            last_standard_model: None,
             // The remembered expressions are already in the configuration; this is
             // only the marker for what the runtime has produced since, and the
             // runtime produces nothing until the user asks for an expression.

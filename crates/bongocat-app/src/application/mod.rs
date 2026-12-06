@@ -63,6 +63,11 @@ pub struct Application {
     /// is a fact about what happened, not a preference the user has to maintain.
     last_gamepad_model: Option<ModelIdentity>,
     last_other_model: Option<ModelIdentity>,
+    /// The last keyboard-mode and standard-mode models activated, which is what
+    /// `input_auto_switch` means by "the last model used" for typing and for the
+    /// pointer. Session memory for the same reason as the two above.
+    last_keyboard_model: Option<ModelIdentity>,
+    last_standard_model: Option<ModelIdentity>,
     /// The command sequence of the expression choice already written into
     /// `config.model.last_expressions`. The runtime keeps one record of the newest
     /// choice and this is how the application knows it has already copied it, so
@@ -149,7 +154,14 @@ impl Application {
         };
         match self.model_input_mode(origin, id) {
             Some(ModelInputMode::Gamepad) => self.last_gamepad_model = Some(identity),
-            Some(_) => self.last_other_model = Some(identity),
+            Some(mode) => {
+                match mode {
+                    ModelInputMode::Keyboard => self.last_keyboard_model = Some(identity.clone()),
+                    ModelInputMode::Standard => self.last_standard_model = Some(identity.clone()),
+                    ModelInputMode::Gamepad => {}
+                }
+                self.last_other_model = Some(identity);
+            }
             None => {}
         }
     }

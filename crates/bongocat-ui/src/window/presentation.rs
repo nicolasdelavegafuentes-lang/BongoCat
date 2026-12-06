@@ -74,12 +74,21 @@ pub(super) enum GamepadConnectionState {
     Connected,
     /// No gamepad is connected.
     Disconnected,
+    /// The user is typing (input auto switch).
+    Typing,
+    /// The user is using the mouse (input auto switch).
+    Pointer,
 }
 
 impl GamepadConnectionState {
-    /// Whether the target is meant to name a gamepad-mode model.
-    fn offers_gamepad_models(self) -> bool {
-        matches!(self, Self::Connected)
+    /// Whether a catalog entry of `mode` belongs in this target's dropdown.
+    fn offers(self, mode: Option<SettingsModelMode>) -> bool {
+        match self {
+            Self::Connected => mode == Some(SettingsModelMode::Gamepad),
+            Self::Disconnected => mode != Some(SettingsModelMode::Gamepad),
+            Self::Typing => mode == Some(SettingsModelMode::Keyboard),
+            Self::Pointer => mode == Some(SettingsModelMode::Standard),
+        }
     }
 
     fn last_used_key(self) -> &'static str {
@@ -90,14 +99,18 @@ impl GamepadConnectionState {
             Self::Disconnected => {
                 "settings.input_interaction.gamepad.disconnected_model.options.last_used"
             }
+            Self::Typing => "settings.input_interaction.keyboard.typing_model.options.last_used",
+            Self::Pointer => "settings.input_interaction.keyboard.pointer_model.options.last_used",
         }
     }
 
     /// The configured target for this state.
-    pub(super) fn target(self, settings: &SettingsGamepadAutoSwitch) -> &Option<SettingsModelKey> {
+    pub(super) fn target(self, snapshot: &SettingsSnapshot) -> &Option<SettingsModelKey> {
         match self {
-            Self::Connected => &settings.connected_model,
-            Self::Disconnected => &settings.disconnected_model,
+            Self::Connected => &snapshot.gamepad_auto_switch.connected_model,
+            Self::Disconnected => &snapshot.gamepad_auto_switch.disconnected_model,
+            Self::Typing => &snapshot.input_auto_switch.typing_model,
+            Self::Pointer => &snapshot.input_auto_switch.pointer_model,
         }
     }
 }
@@ -159,10 +172,7 @@ pub(super) fn gamepad_auto_switch_options(
             .iter()
             .filter(|entry| {
                 matches!(entry.availability, SettingsModelAvailability::Ready { .. })
-                    && entry
-                        .input_mode
-                        .is_some_and(|mode| mode == SettingsModelMode::Gamepad)
-                        == state.offers_gamepad_models()
+                    && state.offers(entry.input_mode)
             })
             .map(|entry| GamepadModelChoice {
                 target: Some(SettingsModelKey {
@@ -204,7 +214,7 @@ pub(super) fn gamepad_auto_switch_choices(
         Some(snapshot) => gamepad_auto_switch_options(
             &snapshot.model_catalog.entries,
             state,
-            state.target(&snapshot.gamepad_auto_switch).as_ref(),
+            state.target(snapshot).as_ref(),
             language,
         ),
         None => gamepad_auto_switch_options(&[], state, None, language),

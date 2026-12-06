@@ -79,6 +79,9 @@ pub(crate) struct CompositionSurface {
     pub(crate) composition_device: IDCompositionDevice,
 }
 
+/// How fast the RGB-masked pixels cycle through the rainbow.
+const RGB_CYCLE_TURNS_PER_SECOND: f64 = 0.18;
+
 pub(crate) struct Renderer {
     pub(crate) composition: Option<CompositionSurface>,
     pub(crate) window_background_color: Option<[u8; 3]>,
@@ -97,6 +100,9 @@ pub(crate) struct Renderer {
     pub(crate) height: u32,
     pub(crate) corner_radius_percent: u8,
     pub(crate) corner_radius: [f32; 4],
+    /// Clock for the RGB-cycle effect; purely cosmetic, so wall time from the
+    /// renderer's own start is enough.
+    pub(crate) effect_started: std::time::Instant,
     pub(crate) owner_thread: ThreadId,
     pub(crate) _not_send_or_sync: std::marker::PhantomData<Rc<()>>,
 }
@@ -232,6 +238,7 @@ impl Renderer {
                 window.width as f32,
                 window.height as f32,
             ),
+            effect_started: std::time::Instant::now(),
             owner_thread: thread::current().id(),
             _not_send_or_sync: std::marker::PhantomData,
         })
@@ -510,6 +517,22 @@ impl Renderer {
             self.context
                 .PSSetShader(&self.pipelines.fragment_shader, None);
         }
+        // One hue shift per frame for every RGB-masked layer, so the background
+        // and the pressed key cycle in step.
+        let rgb_effect = if self.model.rgb_mask.is_some() {
+            let turns = (self.effect_started.elapsed().as_secs_f64() * RGB_CYCLE_TURNS_PER_SECOND)
+                .fract() as f32;
+            [turns, 1.0, 0.0]
+        } else {
+            [0.0; 3]
+        };
+        let rgb_mask_resource = self
+            .model
+            .rgb_mask
+            .as_ref()
+            .unwrap_or(&self.model.empty_mask)
+            .shader_resource
+            .clone();
         if let Some(background) = &self.model.background {
             let uniforms = Uniforms {
                 scale_offset,
@@ -518,7 +541,7 @@ impl Renderer {
                 mask_settings: [0.0; 4],
                 corner_radius: self.corner_radius,
                 opacity: 1.0,
-                padding: [0.0; 3],
+                padding: rgb_effect,
             };
             unsafe {
                 self.context.RSSetState(&self.pipelines.rasterizer);
@@ -551,7 +574,7 @@ impl Renderer {
                     0,
                     Some(&[
                         Some(background.shader_resource.clone()),
-                        Some(self.model.empty_mask.shader_resource.clone()),
+                        Some(rgb_mask_resource.clone()),
                     ]),
                 );
                 self.context.DrawIndexed(6, 0, 0);
@@ -607,7 +630,7 @@ impl Renderer {
                 mask_settings: [0.0; 4],
                 corner_radius: self.corner_radius,
                 opacity: 1.0,
-                padding: [0.0; 3],
+                padding: rgb_effect,
             };
             unsafe {
                 self.context.RSSetState(&self.pipelines.rasterizer);
@@ -640,7 +663,7 @@ impl Renderer {
                     0,
                     Some(&[
                         Some(texture.shader_resource.clone()),
-                        Some(self.model.empty_mask.shader_resource.clone()),
+                        Some(rgb_mask_resource.clone()),
                     ]),
                 );
                 self.context.DrawIndexed(6, 0, 0);

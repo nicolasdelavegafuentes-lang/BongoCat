@@ -394,6 +394,28 @@ impl SettingsClient {
         .await
     }
 
+    pub async fn set_input_auto_switch(
+        &self,
+        expected_config_revision: u64,
+        settings: SettingsInputAutoSwitch,
+    ) -> Result<SettingsSnapshot, SettingsError> {
+        self.request(|reply| SettingsCommand::SetInputAutoSwitch {
+            expected_config_revision,
+            settings,
+            reply,
+        })
+        .await
+    }
+
+    /// Tell the settings service that the user switched between typing and the
+    /// mouse. Like the gamepad notice, a full queue is reported and the caller
+    /// retries on its next frame.
+    pub fn notify_input_family_changed(&self, typing: bool) -> Result<(), SettingsServiceClosed> {
+        self.commands
+            .try_send(SettingsCommand::InputFamilyChanged { typing })
+            .map_err(|_| SettingsServiceClosed)
+    }
+
     /// Tell the settings service that gamepad connectivity changed.
     ///
     /// The caller is the product frame source, which observes the runtime's
