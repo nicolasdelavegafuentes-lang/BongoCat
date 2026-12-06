@@ -180,11 +180,20 @@ pub(crate) fn bind_drawable_key(
     side: HandSide,
     key_images: &KeyImageInventory,
 ) {
-    let key_side = match side {
+    let key_side = |side| match side {
         HandSide::Left => KeySide::Left,
         HandSide::Right => KeySide::Right,
     };
-    if key_images.can_draw(key_side, hid_usage) {
+    let other = match side {
+        HandSide::Left => HandSide::Right,
+        HandSide::Right => HandSide::Left,
+    };
+    // The default hand wins when the model draws the key there. Otherwise the
+    // key follows the folder its image is in, so a model can split the keyboard
+    // between both paws by keeping half of its key images in `right-keys`.
+    if key_images.can_draw(key_side(side), hid_usage) {
         key_hands.insert(PhysicalKey::from_hid_usage(hid_usage), side);
+    } else if key_images.can_draw(key_side(other), hid_usage) {
+        key_hands.insert(PhysicalKey::from_hid_usage(hid_usage), other);
     }
 }
