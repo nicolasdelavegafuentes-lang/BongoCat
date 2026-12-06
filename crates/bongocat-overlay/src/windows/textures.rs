@@ -31,6 +31,8 @@ pub(crate) struct GpuModel {
     /// Optional `resources/rgb-mask.png` next to the background: its alpha marks
     /// the pixels of the background and key images whose colour cycles.
     pub(crate) rgb_mask: Option<TextureResource>,
+    /// `resources/effects.json`: how the RGB-masked pixels animate.
+    pub(crate) rgb_effect: RgbEffect,
     /// Optional typing pose (`resources/typing.json`): meshes hidden while the
     /// user types, plus an alternative background and an overlay on top.
     pub(crate) typing: Option<TypingPose>,
@@ -192,6 +194,11 @@ impl GpuModel {
             }
             None => None,
         };
+        let rgb_effect = resources
+            .background
+            .as_ref()
+            .map(|asset| RgbEffect::read(&asset.path.with_file_name("effects.json")))
+            .unwrap_or_default();
         let typing = match resources.background.as_ref() {
             Some(asset) => unsafe { load_typing_pose(device, context, &asset.path) }?,
             None => None,
@@ -271,6 +278,7 @@ impl GpuModel {
             key_overlay_buffers,
             background,
             rgb_mask,
+            rgb_effect,
             typing,
             background_vertex_buffer: unsafe {
                 create_buffer(
@@ -785,4 +793,52 @@ unsafe fn load_typing_pose(
         background,
         overlay,
     }))
+}
+
+/// Animation of the RGB-masked pixels.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct RgbEffect {
+    /// `false`: rainbow hue rotation; `true`: a white glint sweeping across.
+    pub(crate) shimmer: bool,
+    /// Turns per second.
+    pub(crate) speed: f64,
+}
+
+impl Default for RgbEffect {
+    fn default() -> Self {
+        Self {
+            shimmer: false,
+            speed: 0.18,
+        }
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct RgbEffectFile {
+    #[serde(default)]
+    mode: Option<String>,
+    #[serde(default)]
+    speed: Option<f64>,
+}
+
+impl RgbEffect {
+    fn read(path: &std::path::Path) -> Self {
+        let Ok(text) = std::fs::read_to_string(path) else {
+            return Self::default();
+        };
+        let Ok(file) = serde_json::from_str::<RgbEffectFile>(&text) else {
+            return Self::default();
+        };
+        Self {
+            shimmer: file.mode.as_deref() == Some("shimmer"),
+            speed: file
+                .speed
+                .filter(|speed| speed.is_finite() && *speed > 0.0 && *speed <= 5.0)
+                .unwrap_or(if file.mode.as_deref() == Some("shimmer") {
+                    0.35
+                } else {
+                    0.18
+                }),
+        }
+    }
 }

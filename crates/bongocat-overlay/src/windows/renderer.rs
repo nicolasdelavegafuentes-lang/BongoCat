@@ -82,9 +82,6 @@ pub(crate) struct CompositionSurface {
     pub(crate) composition_device: IDCompositionDevice,
 }
 
-/// How fast the RGB-masked pixels cycle through the rainbow.
-const RGB_CYCLE_TURNS_PER_SECOND: f64 = 0.18;
-
 pub(crate) struct Renderer {
     pub(crate) composition: Option<CompositionSurface>,
     pub(crate) window_background_color: Option<[u8; 3]>,
@@ -525,13 +522,16 @@ impl Renderer {
         }
         // One hue shift per frame for every RGB-masked layer, so the background
         // and the pressed key cycle in step.
+        let effect = self.model.rgb_effect;
         let rgb_effect = if self.model.rgb_mask.is_some() {
-            let turns = (self.effect_started.elapsed().as_secs_f64() * RGB_CYCLE_TURNS_PER_SECOND)
-                .fract() as f32;
-            [turns, 1.0, 0.0]
+            let turns = (self.effect_started.elapsed().as_secs_f64() * effect.speed).fract() as f32;
+            [turns, 1.0, if effect.shimmer { 1.0 } else { 0.0 }]
         } else {
             [0.0; 3]
         };
+        // The glint brightens and dims pixels, which would make the white paws
+        // in the key images flicker, so it only runs on the background.
+        let key_effect = if effect.shimmer { [0.0; 3] } else { rgb_effect };
         let rgb_mask_resource = self
             .model
             .rgb_mask
@@ -729,7 +729,7 @@ impl Renderer {
                 mask_settings: [0.0; 4],
                 corner_radius: self.corner_radius,
                 opacity: 1.0,
-                padding: rgb_effect,
+                padding: key_effect,
             };
             unsafe {
                 self.context.RSSetState(&self.pipelines.rasterizer);

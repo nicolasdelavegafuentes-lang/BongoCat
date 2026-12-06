@@ -31,7 +31,8 @@ pub(crate) const SHADER_SOURCE: &str = r#"
         // Model/drawable opacity only. Window presentation opacity is applied
         // once to the completed DirectComposition surface.
         float opacity;
-        // x: RGB-cycle hue shift in turns, y: 1 when the RGB mask in t1 applies.
+        // x: effect phase in turns, y: 1 when the RGB mask in t1 applies,
+        // z: 0 rotates the hue (rainbow), 1 sweeps a brightness glint (snow).
         float3 rgb_cycle;
     };
 
@@ -107,7 +108,15 @@ pub(crate) const SHADER_SOURCE: &str = r#"
         // background and key images cycle through the rainbow.
         if (rgb_cycle.y > 0.5) {
             float rgb_mask = mask_texture.Sample(texture_sampler, input.uv).a;
-            color = lerp(color, max(hue_rotate(color, rgb_cycle.x), 0.0), rgb_mask);
+            if (rgb_cycle.z > 0.5) {
+                float wave = 0.5 + 0.5 * sin(6.28318530718 *
+                    (rgb_cycle.x - (input.uv.x * 1.3 + input.uv.y * 0.6)));
+                float glint = lerp(0.55, 1.3, wave * wave);
+                float3 lit = min(color * glint, texture_color.a);
+                color = lerp(color, lit, rgb_mask);
+            } else {
+                color = lerp(color, max(hue_rotate(color, rgb_cycle.x), 0.0), rgb_mask);
+            }
         }
         float mask = 1.0;
         if (mask_settings.z > 0.5) {
